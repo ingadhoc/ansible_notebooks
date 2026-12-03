@@ -60,42 +60,18 @@ readonly DISTRO=$(detect_distro)
 log "Distribución detectada: $DISTRO"
 
 # 3. Instalar dependencias base
-# Con el reloj mal, apt rechaza las firmas de los repos ("Not live until")
-# y el bootstrap se corta. Ignorar la fecha no alcanza: en Debian 13 sqv
-# no respeta Check-Date. Hay que corregir la hora antes del update.
+# Con la hora mal, si NTP la corrige durante el update apt queda colgado:
+# se espera a NTP antes, y si igual se cuelga se corta y se reintenta.
 log "Sincronizando la hora del sistema..."
 timedatectl set-ntp true > /dev/null 2>&1 || true
-NTP_OK=no
-for _ in $(seq 1 15); do
-  if [[ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" == "yes" ]]; then
-    NTP_OK=yes; break
-  fi
+for _ in $(seq 1 30); do
+  [[ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" == "yes" ]] && break
   sleep 2
 done
-if [[ "$NTP_OK" != "yes" ]]; then
-  # Sin NTP: tomar la hora del header Date de un HTTP, sin curl ni wget.
-  warn "NTP no sincronizó, tomando la hora de deb.debian.org por HTTP..."
-  HTTP_DATE=$(timeout 15 bash -c 'exec 3<>/dev/tcp/deb.debian.org/80 &&
-    printf "HEAD / HTTP/1.1\r\nHost: deb.debian.org\r\nConnection: close\r\n\r\n" >&3 &&
-    grep -i -m1 "^Date:" <&3' 2>/dev/null | cut -d' ' -f2- | tr -d '\r') || true
-  if [[ -n "$HTTP_DATE" ]] && date -s "$HTTP_DATE" > /dev/null 2>&1; then
-    hwclock --systohc > /dev/null 2>&1 || true
-  else
-    warn "No se pudo corregir la hora: si apt falla, ajustala a mano con: date -s 'AAAA-MM-DD HH:MM'"
-  fi
-fi
-log "Hora actual: $(date)"
 
-# Si la hora salta hacia atrás durante el update (NTP corrigiendo un reloj
-# adelantado), apt queda colgado para siempre: se corta y se reintenta.
 log "Actualizando repositorios de paquetes..."
-APT_LOG=$(mktemp)
-for intento in 1 2 3; do
-  timeout 120 apt-get update -y > "$APT_LOG" 2>&1 && break
-  [[ $intento -eq 3 ]] && { cat "$APT_LOG" >&2; error "No se pudieron actualizar los repositorios de paquetes"; }
-  warn "apt-get update falló o se colgó (intento $intento/3), reintentando..."
-done
-rm -f "$APT_LOG"
+timeout 120 apt-get update -y || timeout 120 apt-get update -y \
+  || error "No se pudieron actualizar los repositorios (revisá la hora con: date)"
 
 log "Instalando dependencias base (git, python3, pip)..."
 apt-get install -y git python3 python3-pip python3-venv ca-certificates curl > /dev/null 2>&1
