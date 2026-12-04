@@ -60,18 +60,19 @@ readonly DISTRO=$(detect_distro)
 log "Distribución detectada: $DISTRO"
 
 # 3. Instalar dependencias base
-# Con la hora mal, si NTP la corrige durante el update apt queda colgado:
-# se espera a NTP antes, y si igual se cuelga se corta y se reintenta.
-log "Sincronizando la hora del sistema..."
-timedatectl set-ntp true > /dev/null 2>&1 || true
-for _ in $(seq 1 30); do
-  [[ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" == "yes" ]] && break
-  sleep 2
-done
+# Con la hora atrasada apt rechaza las firmas de los repos. Si NTP no la
+# sincronizó (por ejemplo, una red que bloquea NTP), se toma del header Date
+# de deb.debian.org; sin curl ni wget, que todavía pueden no estar.
+if [[ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" != "yes" ]]; then
+  log "La hora no está sincronizada, tomándola de deb.debian.org..."
+  HTTP_DATE=$(timeout 15 bash -c 'exec 3<>/dev/tcp/deb.debian.org/80 &&
+    printf "HEAD / HTTP/1.1\r\nHost: deb.debian.org\r\nConnection: close\r\n\r\n" >&3 &&
+    grep -i -m1 "^Date:" <&3' | cut -d' ' -f2- | tr -d '\r') || true
+  [[ -n "$HTTP_DATE" ]] && date -s "$HTTP_DATE" > /dev/null || warn "No se pudo corregir la hora"
+fi
 
 log "Actualizando repositorios de paquetes..."
-timeout 120 apt-get update -y || timeout 120 apt-get update -y \
-  || error "No se pudieron actualizar los repositorios (revisá la hora con: date)"
+timeout 300 apt-get update -y || error "No se pudieron actualizar los repositorios (hora del sistema: $(date))"
 
 log "Instalando dependencias base (git, python3, pip)..."
 apt-get install -y git python3 python3-pip python3-venv ca-certificates curl > /dev/null 2>&1
