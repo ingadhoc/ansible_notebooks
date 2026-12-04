@@ -60,9 +60,6 @@ readonly DISTRO=$(detect_distro)
 log "Distribución detectada: $DISTRO"
 
 # 3. Instalar dependencias base
-# Con la hora atrasada apt rechaza las firmas de los repos. Si NTP no la
-# sincronizó (por ejemplo, una red que bloquea NTP), se toma del header Date
-# de deb.debian.org; sin curl ni wget, que todavía pueden no estar.
 if [[ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" != "yes" ]]; then
   log "La hora no está sincronizada, tomándola de deb.debian.org..."
   HTTP_DATE=$(timeout 15 bash -c 'exec 3<>/dev/tcp/deb.debian.org/80 &&
@@ -72,7 +69,7 @@ if [[ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" != "yes" ]]; 
 fi
 
 log "Actualizando repositorios de paquetes..."
-timeout 300 apt-get update -y || error "No se pudieron actualizar los repositorios (hora del sistema: $(date))"
+apt-get update -y
 
 log "Instalando dependencias base (git, python3, pip)..."
 apt-get install -y git python3 python3-pip python3-venv ca-certificates curl > /dev/null 2>&1
