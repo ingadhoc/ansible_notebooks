@@ -93,15 +93,15 @@
     # instalado no re-descargamos (antes force:true bajaba el instalador siempre).
     - name: Wine & MicroSIP | Verificar si MicroSIP ya está instalado
       ansible.builtin.stat:
-        path: "/home/{{ remote_regular_user }}/.wine/drive_c/Program Files/MicroSIP/MicroSIP.exe"
+        path: "{{ funcional_microsip_exe }}"
       register: funcional_microsip_installed
 
     - name: Wine & MicroSIP | Download MicroSIP installer
       ansible.builtin.get_url:
-        url: "https://www.microsip.org/download/MicroSIP-3.22.3.exe"
-        dest: /tmp/MicroSIP-3.22.3.exe
+        url: "https://www.microsip.org/download/MicroSIP-{{ funcional_microsip_version }}.exe"
+        dest: "/tmp/MicroSIP-{{ funcional_microsip_version }}.exe"
+        checksum: "sha256:{{ funcional_microsip_sha256 }}"
         mode: "0755"
-        validate_certs: false
         headers:
           User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
       when: not funcional_microsip_installed.stat.exists
@@ -111,14 +111,15 @@
       become: true
       become_user: "{{ remote_regular_user }}"
       ansible.builtin.shell: |
-        set -e
-        export HOME="/home/{{ remote_regular_user }}"
         cd /tmp
-        timeout 120 xvfb-run -a wine MicroSIP-3.22.3.exe /S /D="$HOME/.wine/drive_c/Program Files/MicroSIP" >/dev/null 2>&1 || true
-        sleep 3
+        timeout 120 xvfb-run -a wine MicroSIP-{{ funcional_microsip_version }}.exe /S >/dev/null 2>&1 || true
+        # Wait until Wine processes end; the limit covers an app left running
+        timeout 60 wineserver -w || true
+        # The installer exit code is not reliable under Wine: check the result
+        test -e "{{ funcional_microsip_exe }}"
       args:
         executable: /bin/bash
-        creates: "/home/{{ remote_regular_user }}/.wine/drive_c/Program Files/MicroSIP/MicroSIP.exe"
+        creates: "{{ funcional_microsip_exe }}"
       environment:
         HOME: "/home/{{ remote_regular_user }}"
         WINEDEBUG: "-all"
@@ -139,7 +140,7 @@
         content: |
           [Desktop Entry]
           Name=MicroSIP
-          Exec=wine "/home/{{ remote_regular_user }}/.wine/drive_c/Program Files/MicroSIP/MicroSIP.exe"
+          Exec=wine "{{ funcional_microsip_exe }}"
           Type=Application
           Categories=Network;Telephony;
         dest: "/home/{{ remote_regular_user }}/.local/share/applications/microsip.desktop"

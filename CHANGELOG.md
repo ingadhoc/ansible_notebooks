@@ -4,6 +4,23 @@ Registro de cambios relevantes del proyecto. Formato basado en [Keep a Changelog
 
 ---
 
+## [2026-12-15]
+
+### Fix: MicroSIP queda con un acceso directo que abre y no se reinstala en cada corrida
+
+- El instalador de MicroSIP ignora `/D` y se instala por usuario en
+  `AppData\Local\MicroSIP`. El playbook buscaba el `.exe` en `Program Files`:
+  el acceso directo que creaba no abría nada, y como no encontraba el `.exe`,
+  volvía a bajar e instalar MicroSIP en cada corrida.
+- La ruta real queda en `funcional_microsip_exe`, que usan la verificación, el
+  `creates` y el acceso directo.
+- La tarea de instalación falla si el instalador no dejó el `.exe`, en vez de
+  seguir en silencio.
+- MicroSIP pasa de 3.22.3 a 3.23.11 (`funcional_microsip_version`), con el
+  sha256 del instalador fijado en `vars/main.yml`. Con el hash fijado, la descarga
+  ya no desactiva la validación del certificado. Las notebooks que ya lo tienen
+  no se actualizan: el playbook solo instala si falta el `.exe`.
+
 ## [2026-11-13]
 
 ### Feat: el perfil `sysadmin` instala `cosign`
