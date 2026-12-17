@@ -208,3 +208,9 @@ funcional_external_repos:
 # Timeouts para descargas
 funcional_download_timeout: 30
 funcional_apt_cache_valid_time: 3600 # 1 hora
+
+# --- MicroSIP (asistencia=true, tasks/wine-microsip.yml) ---
+funcional_microsip_version: "3.23.11"
+funcional_microsip_sha256: "7ceb8f1eb8e16996e1044460f1e0439f164c1d2a5357a0df7f634bd716cc4d58"  # pragma: allowlist secret
+# Checked with 3.22.3: the installer ignores /D and installs per user under AppData\Local
+funcional_microsip_exe: "/home/{{ remote_regular_user }}/.wine/drive_c/users/{{ remote_regular_user }}/AppData/Local/MicroSIP/microsip.exe"
