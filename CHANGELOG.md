@@ -4,6 +4,17 @@ Registro de cambios relevantes del proyecto. Formato basado en [Keep a Changelog
 
 ---
 
+## [2026-12-17]
+
+### Fix: la instalación de MicroSIP 3.23.11 ya no falla por el nombre del ejecutable
+
+- La 3.23.11 deja el ejecutable como `MicroSIP.exe`; la 3.22.3 lo dejaba como
+  `microsip.exe`. El playbook buscaba solo el segundo: en una notebook nueva la
+  tarea de instalación fallaba aunque MicroSIP quedaba instalado.
+- La verificación, el `creates` y el chequeo final usan
+  `funcional_microsip_exe_glob`, que acepta los dos nombres.
+- El acceso directo no cambia: Wine abre el programa con cualquiera de los dos.
+
 ## [2026-12-15]
 
 ### Fix: MicroSIP queda con un acceso directo que abre y no se reinstala en cada corrida

@@ -213,4 +213,7 @@ funcional_apt_cache_valid_time: 3600 # 1 hora
 funcional_microsip_version: "3.23.11"
 funcional_microsip_sha256: "7ceb8f1eb8e16996e1044460f1e0439f164c1d2a5357a0df7f634bd716cc4d58"  # pragma: allowlist secret
 # Checked with 3.22.3: the installer ignores /D and installs per user under AppData\Local
+# The file is microsip.exe in 3.22.3 and MicroSIP.exe in 3.23.11: Wine opens either
+# name, but the checks on the Linux side need the glob
 funcional_microsip_exe: "/home/{{ remote_regular_user }}/.wine/drive_c/users/{{ remote_regular_user }}/AppData/Local/MicroSIP/microsip.exe"
+funcional_microsip_exe_glob: "/home/{{ remote_regular_user }}/.wine/drive_c/users/{{ remote_regular_user }}/AppData/Local/MicroSIP/[Mm]icro[Ss][Ii][Pp].exe"

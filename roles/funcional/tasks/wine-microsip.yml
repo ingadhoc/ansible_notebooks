@@ -92,8 +92,9 @@
     # Gateamos descarga e instalación contra el .exe final: si MicroSIP ya está
     # instalado no re-descargamos (antes force:true bajaba el instalador siempre).
     - name: Wine & MicroSIP | Verificar si MicroSIP ya está instalado
-      ansible.builtin.stat:
-        path: "{{ funcional_microsip_exe }}"
+      ansible.builtin.find:
+        paths: "{{ funcional_microsip_exe_glob | dirname }}"
+        patterns: "{{ funcional_microsip_exe_glob | basename }}"
       register: funcional_microsip_installed
 
     - name: Wine & MicroSIP | Download MicroSIP installer
@@ -104,7 +105,7 @@
         mode: "0755"
         headers:
           User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-      when: not funcional_microsip_installed.stat.exists
+      when: funcional_microsip_installed.matched == 0
 
     # ===== 10. Instalar MicroSIP con Wine (headless, silenciosa) =====
     - name: Wine & MicroSIP | Install MicroSIP via Wine
@@ -116,10 +117,10 @@
         # Wait until Wine processes end; the limit covers an app left running
         timeout 60 wineserver -w || true
         # The installer exit code is not reliable under Wine: check the result
-        test -e "{{ funcional_microsip_exe }}"
+        compgen -G "{{ funcional_microsip_exe_glob }}" >/dev/null
       args:
         executable: /bin/bash
-        creates: "{{ funcional_microsip_exe }}"
+        creates: "{{ funcional_microsip_exe_glob }}"
       environment:
         HOME: "/home/{{ remote_regular_user }}"
         WINEDEBUG: "-all"
